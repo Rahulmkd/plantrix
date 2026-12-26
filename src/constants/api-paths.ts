@@ -4,6 +4,7 @@ const TASKS_BASE = "/api/v1/task";
 const AI_BASE = "/api/v1/ai";
 const WEEKLY_BASE = "/api/v1/weekly";
 const WISHLIST_BASE = "/api/v1/wishlist";
+const VISION_BOARD_BASE = "/api/v1/vision-boards";
 
 export const API_PATHS = {
   AUTH: {
@@ -62,5 +63,23 @@ export const API_PATHS = {
     DELETE: (id: string) => `${WISHLIST_BASE}/${id}`,
     CATEGORIES: `${WISHLIST_BASE}/categories`,
     DELETE_CATEGORY: (id: string) => `${WISHLIST_BASE}/categories/${id}`,
+  },
+
+  VISION_BOARD: {
+    BASE: VISION_BOARD_BASE,
+    CREATE: `${VISION_BOARD_BASE}`,
+    GET_ALL: `${VISION_BOARD_BASE}`,
+    GET_BY_ID: (id: string) => `${VISION_BOARD_BASE}/${id}`,
+    UPDATE: (id: string) => `${VISION_BOARD_BASE}/${id}`,
+    DELETE: (id: string) => `${VISION_BOARD_BASE}/${id}`,
+    CREATE_GOAL: (boardId: string) => `${VISION_BOARD_BASE}/${boardId}/goals`,
+    UPDATE_GOAL: (boardId: string, goalId: string) =>
+      `${VISION_BOARD_BASE}/${boardId}/goals/${goalId}`,
+    TOGGLE_GOAL: (boardId: string, goalId: string) =>
+      `${VISION_BOARD_BASE}/${boardId}/goals/${goalId}/toggle`,
+    DELETE_GOAL: (boardId: string, goalId: string) =>
+      `${VISION_BOARD_BASE}/${boardId}/goals/${goalId}`,
+    REORDER_GOALS: (boardId: string) =>
+      `${VISION_BOARD_BASE}/${boardId}/goals/reorder`,
   },
 } as const;
