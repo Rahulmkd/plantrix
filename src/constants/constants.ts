@@ -11,6 +11,7 @@ export const ROUTES = {
   REGISTER: "/register",
   DASHBOARD: "/dashboard",
   MY_TASK: "/my-task",
+  MY_VISION: "/my-vision",
   ROADMAP: "https://cracksde.vercel.app/",
   PROGRESS: "/progress",
   STORY: "/story",
