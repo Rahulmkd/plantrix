@@ -85,3 +85,12 @@ export const enforceAuthRateLimit = (req: NextRequest): void => {
     message: "Too many attempts. Please try again in a few minutes.",
   });
 };
+
+export const enforceRefreshRateLimit = (req: NextRequest): void => {
+  checkRateLimit(req, {
+    bucket: "auth-refresh",
+    windowMs: 60 * 1000,
+    limit: 60,
+    message: "Too many session refresh attempts. Please try again shortly.",
+  });
+};

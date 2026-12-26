@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { fetchUser, logout, setAuthResolved } from "@/redux/slices/auth.slice";
 import { tokenService } from "@/lib/auth-token";
-import { authService } from "@/features/auth/services/auth.service";
+import { refreshAccessToken } from "@/lib/axios";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { usePathname } from "next/navigation";
 import { ROUTES } from "@/constants/constants";
 
 const PUBLIC_ROUTES = [ROUTES.HOME, ROUTES.LOGIN, ROUTES.REGISTER];
@@ -25,6 +25,8 @@ export function AuthInitializer({ children }: { children: React.ReactNode }) {
     if (ran.current) return;
     ran.current = true;
 
+    const versionAtStart = tokenService.getSessionVersion();
+
     const restore = async () => {
       try {
         const token = tokenService.getToken();
@@ -35,19 +37,43 @@ export function AuthInitializer({ children }: { children: React.ReactNode }) {
             return;
           } catch {
             // In-memory token present but stale — fall through to cookie refresh
+            // only if the user hasn't started a newer login/logout session.
+            if (tokenService.getSessionVersion() !== versionAtStart) {
+              return;
+            }
           }
         }
 
-        const newAccessToken = await authService.refreshToken();
+        const versionBeforeRefresh = tokenService.getSessionVersion();
+        const newAccessToken = await refreshAccessToken();
 
-        if (!newAccessToken) {
-          throw new Error("No access token returned from refresh");
+        // A user-initiated login/logout occurred while refreshing — do not clobber it.
+        if (
+          tokenService.getSessionVersion() !== versionBeforeRefresh &&
+          tokenService.getToken() !== newAccessToken
+        ) {
+          return;
         }
 
-        tokenService.setToken(newAccessToken);
         await dispatch(fetchUser()).unwrap();
-      } catch {
-        dispatch(logout());
+      } catch (err) {
+        // Ignore failures if the user already logged in during background restore.
+        if (
+          tokenService.getSessionVersion() !== versionAtStart &&
+          tokenService.getToken()
+        ) {
+          return;
+        }
+
+        const status =
+          err && typeof err === "object" && "status" in err
+            ? (err as { status?: number }).status
+            : undefined;
+
+        // Clear session on auth rejection (401/403) or when no token exists
+        if (!tokenService.getToken() || status === 401 || status === 403) {
+          dispatch(logout());
+        }
       } finally {
         dispatch(setAuthResolved());
       }

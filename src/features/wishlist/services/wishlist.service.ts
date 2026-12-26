@@ -28,6 +28,7 @@ export const wishlistService = createApi({
   reducerPath: "wishlistService",
   baseQuery: axiosBaseQuery(),
   tagTypes: ["Wishlist", "WishlistCategory"],
+  keepUnusedDataFor: 120,
 
   endpoints: (builder) => ({
     getWishlist: builder.query<IWishlistResponse, WishlistQueryParams | void>({

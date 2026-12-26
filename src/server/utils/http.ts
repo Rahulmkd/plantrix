@@ -5,7 +5,11 @@ import { isProduction } from "@/server/config/env";
 import { ApiResponse, IJwtPayload } from "@/server/types";
 import { AppError } from "./api-error";
 import { verifyAccessToken } from "./jwt";
-import { enforceApiRateLimit, enforceAuthRateLimit } from "./rate-limit";
+import {
+  enforceApiRateLimit,
+  enforceAuthRateLimit,
+  enforceRefreshRateLimit,
+} from "./rate-limit";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -190,12 +194,15 @@ export const handleRouteError = (err: unknown): NextResponse => {
 export const withApiHandler = async (
   req: NextRequest,
   handler: () => Promise<NextResponse>,
-  options: { authRateLimit?: boolean } = {},
+  options: { authRateLimit?: boolean; refreshRateLimit?: boolean } = {},
 ): Promise<NextResponse> => {
   try {
     enforceApiRateLimit(req);
     if (options.authRateLimit) {
       enforceAuthRateLimit(req);
+    }
+    if (options.refreshRateLimit) {
+      enforceRefreshRateLimit(req);
     }
     return await handler();
   } catch (err) {

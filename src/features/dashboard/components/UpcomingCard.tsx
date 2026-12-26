@@ -4,6 +4,7 @@
 /*                                UPCOMING CARD                               */
 /* -------------------------------------------------------------------------- */
 
+import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { Clock } from "lucide-react";
 import { useGetTasksQuery } from "@/features/tasks/services/task.service";
@@ -11,10 +12,14 @@ import { useGetTasksQuery } from "@/features/tasks/services/task.service";
 export function UpcomingCard() {
   const { data: tasksData, isLoading } = useGetTasksQuery();
 
-  const upcoming = (tasksData ?? [])
-    .filter((t) => !t.completed && !!t.time)
-    .sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""))
-    .slice(0, 5);
+  const upcoming = useMemo(
+    () =>
+      (tasksData ?? [])
+        .filter((t) => !t.completed && !!t.time)
+        .sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""))
+        .slice(0, 5),
+    [tasksData],
+  );
 
   return (
     <motion.div

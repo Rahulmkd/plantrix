@@ -1,26 +1,17 @@
-// src/features/auth/services/auth.service.ts
-
-import { api } from "@/lib/axios";
+import { api, refreshAccessToken } from "@/lib/axios";
 import { API_PATHS } from "@/constants/api-paths";
-
 import { ApiResponse } from "@/types/api.types";
-
 import {
   AuthResponse,
   IUser,
   ResetPasswordPayload,
   UpdateProfilePayload,
 } from "../types/user.types";
-
 import {
   LoginUserFormData,
   ResetPasswordFormData,
 } from "../schemas/auth.schema";
 import { RegisterPayload } from "../types/auth.types";
-
-interface RefreshTokenResponse {
-  accessToken: string;
-}
 
 export const authService = {
   async register(data: RegisterPayload): Promise<AuthResponse> {
@@ -77,10 +68,6 @@ export const authService = {
   },
 
   async refreshToken(): Promise<string> {
-    const response = await api.post<ApiResponse<RefreshTokenResponse>>(
-      API_PATHS.AUTH.REFRESH_TOKEN,
-    );
-
-    return response.data.data.accessToken;
+    return refreshAccessToken();
   },
 };

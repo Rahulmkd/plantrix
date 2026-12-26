@@ -33,7 +33,7 @@ export const api = axios.create({
 api.interceptors.request.use((config) => {
   const token = tokenService.getToken();
 
-  if (token && config.headers) {
+  if (token && config.headers && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;
   }
 
@@ -41,26 +41,51 @@ api.interceptors.request.use((config) => {
 });
 
 /* -------------------------------------------------------------------------- */
-/*                        REFRESH TOKEN CONTROL FLAGS                         */
+/*                     SINGLE-FLIGHT REFRESH TOKEN HELPER                     */
 /* -------------------------------------------------------------------------- */
 
-let isRefreshing = false;
+let refreshPromise: Promise<string> | null = null;
 
-let failedQueue: Array<{
-  resolve: (token: string) => void;
-  reject: (error: unknown) => void;
-}> = [];
+/**
+ * Deduplicates concurrent refresh-token calls across AuthInitializer and
+ * the Axios 401 response interceptor so single-use rotated refresh tokens
+ * never race each other.
+ */
+export const refreshAccessToken = (): Promise<string> => {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
 
-const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach((promise) => {
-    if (error) {
-      promise.reject(error);
-    } else if (token) {
-      promise.resolve(token);
-    }
-  });
+  const versionAtStart = tokenService.getSessionVersion();
 
-  failedQueue = [];
+  refreshPromise = api
+    .post(API_PATHS.AUTH.REFRESH_TOKEN, {}, { withCredentials: true })
+    .then((response) => {
+      const newAccessToken: unknown = response.data?.data?.accessToken;
+
+      if (typeof newAccessToken !== "string" || !newAccessToken) {
+        throw new Error("No access token returned from refresh");
+      }
+
+      // If the user explicitly logged in/out while refresh was in flight,
+      // do not overwrite their newer session state.
+      if (tokenService.getSessionVersion() === versionAtStart) {
+        tokenService.setToken(newAccessToken);
+      }
+
+      return tokenService.getToken() ?? newAccessToken;
+    })
+    .catch((error) => {
+      if (tokenService.getSessionVersion() === versionAtStart) {
+        tokenService.clearToken();
+      }
+      throw error;
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+
+  return refreshPromise;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -71,6 +96,7 @@ const AUTH_ROUTES = [
   API_PATHS.AUTH.LOGIN,
   API_PATHS.AUTH.REGISTER,
   API_PATHS.AUTH.REFRESH_TOKEN,
+  API_PATHS.AUTH.LOGOUT,
 ];
 
 /* -------------------------------------------------------------------------- */
@@ -81,7 +107,7 @@ api.interceptors.response.use(
   (response: AxiosResponse) => response,
 
   async (error: AxiosError) => {
-    const originalRequest = error.config as RetryRequestConfig;
+    const originalRequest = error.config as RetryRequestConfig | undefined;
 
     if (!originalRequest) {
       return Promise.reject(error);
@@ -93,51 +119,14 @@ api.interceptors.response.use(
       originalRequest.url?.includes(route),
     );
 
-    // Do NOT handle refresh for non-401 or auth routes
     if (status !== 401 || originalRequest._retry || isAuthRoute) {
       return Promise.reject(error);
     }
 
-    /* ---------------------------------------------------------------------- */
-    /*                          IF ALREADY REFRESHING                         */
-    /* ---------------------------------------------------------------------- */
-
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        failedQueue.push({
-          resolve: (token: string) => {
-            if (originalRequest.headers) {
-              originalRequest.headers.Authorization = `Bearer ${token}`;
-            }
-
-            resolve(api(originalRequest));
-          },
-          reject,
-        });
-      });
-    }
-
-    /* ---------------------------------------------------------------------- */
-    /*                        START REFRESH PROCESS                           */
-    /* ---------------------------------------------------------------------- */
-
     originalRequest._retry = true;
-    isRefreshing = true;
 
     try {
-      const response = await api.post(
-        API_PATHS.AUTH.REFRESH_TOKEN,
-        {},
-        { withCredentials: true },
-      );
-
-      const newAccessToken = response.data.data.accessToken;
-
-      // save token
-      tokenService.setToken(newAccessToken);
-
-      // process queued requests
-      processQueue(null, newAccessToken);
+      const newAccessToken = await refreshAccessToken();
 
       if (originalRequest.headers) {
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
@@ -145,13 +134,7 @@ api.interceptors.response.use(
 
       return api(originalRequest);
     } catch (refreshError) {
-      processQueue(refreshError);
-
-      tokenService.clearToken();
-
       return Promise.reject(refreshError);
-    } finally {
-      isRefreshing = false;
     }
   },
 );

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 
 import { EmptyState } from "@/components/shared/EmptyState";
 import {
@@ -10,7 +11,6 @@ import {
   useGetTasksQuery,
   useToggleTaskMutation,
 } from "@/features/tasks/services/task.service";
-
 import { ITask, Task } from "@/features/tasks/types/task.types";
 import { EditTaskModal } from "./EditTaskModal";
 import { TaskRow } from "./TaskRow";
@@ -27,30 +27,52 @@ export function TodaysTasksCard() {
   const [showSummary, setShowSummary] = useState(false);
   const [editingTask, setEditingTask] = useState<ITask | null>(null);
 
-  const { data: tasksData, isLoading, isError } = useGetTasksQuery();
+  const { data: tasksData, isLoading, isError, refetch } = useGetTasksQuery();
 
   const [toggleTask] = useToggleTaskMutation();
   const [deleteTask] = useDeleteTaskMutation();
 
-  const tasks: Task[] = (tasksData ?? []).map(toUiTask);
+  const tasks = useMemo<Task[]>(
+    () => (tasksData ?? []).map(toUiTask),
+    [tasksData],
+  );
 
-  const completedCount = tasks.filter((task) => task.done).length;
+  const completedCount = useMemo(
+    () => tasks.filter((task) => task.done).length,
+    [tasks],
+  );
 
-  const handleToggle = (id: string | number) => {
-    toggleTask(String(id));
-  };
+  const handleToggle = useCallback(
+    async (id: string | number) => {
+      try {
+        await toggleTask(String(id)).unwrap();
+      } catch {
+        toast.error("Couldn't update task status. Please try again.");
+      }
+    },
+    [toggleTask],
+  );
 
-  const handleDeleteTask = (id: string) => {
-    deleteTask(id);
-  };
+  const handleDeleteTask = useCallback(
+    async (id: string) => {
+      try {
+        await deleteTask(id).unwrap();
+      } catch {
+        toast.error("Couldn't delete task. Please try again.");
+      }
+    },
+    [deleteTask],
+  );
 
-  const handleEditTask = (id: string) => {
-    const task = tasksData?.find((task) => task.id === id);
-
-    if (task) {
-      setEditingTask(task);
-    }
-  };
+  const handleEditTask = useCallback(
+    (id: string) => {
+      const task = tasksData?.find((t) => t.id === id);
+      if (task) {
+        setEditingTask(task);
+      }
+    },
+    [tasksData],
+  );
 
   return (
     <>
@@ -88,14 +110,12 @@ export function TodaysTasksCard() {
             <button
               type="button"
               onClick={() => setShowSummary(true)}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium text-violet-300 bg-violet-500/10 border border-violet-500/20 hover:bg-violet-500/15 transition-colors duration-200 shrink-0"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium text-violet-300 bg-violet-500/10 border border-violet-500/20 hover:bg-violet-500/15 transition-colors duration-200 shrink-0 cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5" />
               AI Summary
             </button>
           </div>
-
-          {/* <CategoryChips /> */}
         </div>
 
         {/* Tasks */}
@@ -107,8 +127,17 @@ export function TodaysTasksCard() {
           )}
 
           {isError && (
-            <div className="px-3 py-8 text-center text-sm text-red-400/80">
-              Couldn&apos;t load tasks. Please try again.
+            <div className="px-3 py-8 text-center space-y-2">
+              <p className="text-sm text-red-400/80">
+                Couldn&apos;t load tasks. Please try again.
+              </p>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="text-xs font-medium text-violet-400 hover:text-violet-300 underline underline-offset-4 cursor-pointer"
+              >
+                Retry
+              </button>
             </div>
           )}
 

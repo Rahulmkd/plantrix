@@ -26,14 +26,14 @@ import { ProgressError } from "./ProgressError";
  * drop-in replacement for the old monolithic <Chart /> component.
  */
 export function Progress() {
-  const { data: journals, isLoading, isError } = useGetJournalsQuery();
+  const { data: journals, isLoading, isError, refetch } = useGetJournalsQuery();
 
   if (isLoading) {
     return <ProgressSkeleton />;
   }
 
   if (isError) {
-    return <ProgressError />;
+    return <ProgressError onRetry={() => refetch()} />;
   }
 
   if (!journals?.length) {

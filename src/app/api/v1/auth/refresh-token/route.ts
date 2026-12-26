@@ -33,6 +33,6 @@ export async function POST(req: NextRequest) {
       setRefreshTokenCookie(response, result.refreshToken);
       return response;
     },
-    { authRateLimit: true },
+    { refreshRateLimit: true },
   );
 }

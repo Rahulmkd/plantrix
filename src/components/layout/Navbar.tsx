@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { memo, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Bell,
@@ -19,11 +20,53 @@ import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { logoutThunk } from "@/redux/slices/auth.slice";
 import { toast } from "sonner";
 
-export function DashboardNavbar({ onMenuClick }: { onMenuClick?: () => void }) {
+export const DashboardNavbar = memo(function DashboardNavbar({
+  onMenuClick,
+}: {
+  onMenuClick?: () => void;
+}) {
   const { user } = useAppSelector((state) => state.auth);
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const pathname = usePathname();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown immediately during render when route changes
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    if (dropdownOpen) {
+      setDropdownOpen(false);
+    }
+  }
+
+  // Close dropdown on outside click or Escape
+  useEffect(() => {
+    if (!dropdownOpen) return;
+
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
+        setDropdownOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [dropdownOpen]);
 
   const handleLogout = async () => {
     setDropdownOpen(false);
@@ -36,20 +79,24 @@ export function DashboardNavbar({ onMenuClick }: { onMenuClick?: () => void }) {
     <header className="h-16 border-b border-white/5 bg-[#0a0a0f]/80 backdrop-blur-xl flex items-center px-3 sm:px-6 gap-2 sm:gap-4 sticky top-0 z-30">
       {/* Mobile menu toggle — opens the off-canvas sidebar drawer */}
       <button
+        type="button"
         onClick={onMenuClick}
         aria-label="Open menu"
-        className="md:hidden h-9 w-9 shrink-0 rounded-lg border border-white/10 bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors"
+        className="md:hidden h-9 w-9 shrink-0 rounded-lg border border-white/10 bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors cursor-pointer"
       >
         <Menu className="h-4 w-4 text-white/70" />
       </button>
 
       {/* Logo */}
-      <div className="flex items-center gap-2 mr-1 sm:mr-4">
+      <Link
+        href={ROUTES.DASHBOARD}
+        className="flex items-center gap-2 mr-1 sm:mr-4 shrink-0"
+      >
         <PlantrixLogo size="sm" />
         <span className="text-white font-semibold text-sm hidden sm:block">
           {APP_NAME}
         </span>
-      </div>
+      </Link>
 
       {/* Search */}
       <div className="flex-1 max-w-md hidden md:flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2">
@@ -67,16 +114,23 @@ export function DashboardNavbar({ onMenuClick }: { onMenuClick?: () => void }) {
       <div className="flex-1" />
 
       {/* Notifications */}
-      <button className="relative h-9 w-9 shrink-0 rounded-lg border border-white/10 bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors">
+      <button
+        type="button"
+        aria-label="Notifications"
+        className="relative h-9 w-9 shrink-0 rounded-lg border border-white/10 bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors cursor-pointer"
+      >
         <Bell className="h-4 w-4 text-white/60" />
         <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-violet-500" />
       </button>
 
       {/* User Dropdown */}
-      <div className="relative">
+      <div className="relative" ref={dropdownRef}>
         <button
-          onClick={() => setDropdownOpen(!dropdownOpen)}
-          className="flex items-center gap-1.5 sm:gap-2.5 rounded-lg border border-white/10 bg-white/5 px-2 sm:px-3 py-2 hover:bg-white/10 transition-colors"
+          type="button"
+          onClick={() => setDropdownOpen((prev) => !prev)}
+          aria-expanded={dropdownOpen}
+          aria-haspopup="menu"
+          className="flex items-center gap-1.5 sm:gap-2.5 rounded-lg border border-white/10 bg-white/5 px-2 sm:px-3 py-2 hover:bg-white/10 transition-colors cursor-pointer"
         >
           <div className="h-7 w-7 rounded-full bg-gradient-to-br from-violet-500 to-blue-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
             {user ? getInitials(user.name) : "U"}
@@ -87,12 +141,17 @@ export function DashboardNavbar({ onMenuClick }: { onMenuClick?: () => void }) {
             </p>
             <p className="text-white/40 text-xs mt-0.5">Admin</p>
           </div>
-          <ChevronDown className="h-3.5 w-3.5 text-white/40" />
+          <ChevronDown
+            className={`h-3.5 w-3.5 text-white/40 transition-transform duration-150 ${
+              dropdownOpen ? "rotate-180" : ""
+            }`}
+          />
         </button>
 
         <AnimatePresence>
           {dropdownOpen && (
             <motion.div
+              role="menu"
               initial={{ opacity: 0, scale: 0.95, y: -10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: -10 }}
@@ -110,7 +169,9 @@ export function DashboardNavbar({ onMenuClick }: { onMenuClick?: () => void }) {
                 ].map((item) => (
                   <button
                     key={item.label}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-white/60 hover:text-white hover:bg-white/5 transition-colors"
+                    type="button"
+                    role="menuitem"
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-white/60 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
                     onClick={() => {
                       setDropdownOpen(false);
                       router.push(item.href);
@@ -121,8 +182,10 @@ export function DashboardNavbar({ onMenuClick }: { onMenuClick?: () => void }) {
                   </button>
                 ))}
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer"
                 >
                   <LogOut className="h-4 w-4" />
                   Sign out
@@ -134,4 +197,4 @@ export function DashboardNavbar({ onMenuClick }: { onMenuClick?: () => void }) {
       </div>
     </header>
   );
-}
+});

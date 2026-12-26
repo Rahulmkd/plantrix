@@ -14,6 +14,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactCompiler: true,
   output: "standalone",
+  serverExternalPackages: [
+    "langsmith",
+    "@langchain/core",
+    "@langchain/google",
+    "@langchain/groq",
+  ],
   async headers() {
     return [
       {

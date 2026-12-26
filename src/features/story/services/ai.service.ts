@@ -12,6 +12,7 @@ export const aiService = createApi({
   reducerPath: "aiService",
   baseQuery: axiosBaseQuery(),
   tagTypes: ["Journal"],
+  keepUnusedDataFor: 120,
 
   endpoints: (builder) => ({
     generateJournal: builder.mutation<IJournalPreview, void>({

@@ -13,7 +13,7 @@ import { TodayStoryCard } from "./TodayStoryCard";
  * error, empty, and card-grid states together.
  */
 export function TodayStory() {
-  const { data: journals, isLoading, isError } = useGetJournalsQuery();
+  const { data: journals, isLoading, isError, refetch } = useGetJournalsQuery();
 
   return (
     <section className="space-y-3">
@@ -26,7 +26,7 @@ export function TodayStory() {
       {/* states */}
       {isLoading && <TodayStorySkeleton />}
 
-      {isError && <TodayStoryError />}
+      {isError && <TodayStoryError onRetry={() => refetch()} />}
 
       {!isLoading && !isError && (!journals || journals.length === 0) && (
         <TodayStoryEmpty />

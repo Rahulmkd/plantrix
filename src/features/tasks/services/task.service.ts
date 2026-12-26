@@ -12,6 +12,7 @@ export const taskService = createApi({
   reducerPath: "taskService",
   baseQuery: axiosBaseQuery(),
   tagTypes: ["Task"],
+  keepUnusedDataFor: 120,
 
   endpoints: (builder) => ({
     // ── Create ──────────────────────────────────────────────────────────
@@ -88,15 +89,22 @@ export const taskService = createApi({
         );
 
         try {
-          await queryFulfilled;
+          const { data: updatedTask } = await queryFulfilled;
+          // Reconcile directly with the authoritative server row without
+          // triggering a redundant full GET refetch on every toggle.
+          dispatch(
+            taskService.util.updateQueryData("getTasks", undefined, (draft) => {
+              const idx = draft.findIndex((t) => t.id === id);
+              if (idx !== -1) draft[idx] = updatedTask;
+            }),
+          );
+          dispatch(
+            taskService.util.upsertQueryData("getTaskById", id, updatedTask),
+          );
         } catch {
           patchResult.undo();
         }
       },
-      invalidatesTags: (_result, _error, id) => [
-        { type: "Task", id },
-        { type: "Task", id: "LIST" },
-      ],
     }),
 
     // ── Delete ──────────────────────────────────────────────────────────

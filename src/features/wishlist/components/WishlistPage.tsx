@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
 import { AlertCircle, CheckCircle2, SearchX, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
@@ -12,6 +13,7 @@ import {
   useToggleWishlistItemMutation,
 } from "../services/wishlist.service";
 import {
+  IWishlistCounts,
   IWishlistItem,
   WishlistQueryParams,
   WishlistTab,
@@ -27,22 +29,76 @@ import { WishlistItemModal } from "./WishlistItemModal";
 import { WishlistDeleteModal } from "./WishlistDeleteModal";
 import { WishlistSkeleton } from "./WishlistSkeleton";
 
+const EMPTY_COUNTS: IWishlistCounts = {
+  wantToBuy: 0,
+  purchased: 0,
+  total: 0,
+};
+
+const parseTabParam = (value: string | null): WishlistTab =>
+  value === "purchased" ? "purchased" : "want";
+
 export function WishlistPage() {
-  const [activeTab, setActiveTab] = useState<WishlistTab>("want");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  // Derive active tab & category from URL so browser back/forward and
+  // returning from other pages preserves the user's exact view.
+  const activeTab = parseTabParam(searchParams.get("tab"));
+  const categoryFilter = searchParams.get("cat") || "All";
+
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("All");
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [itemToEdit, setItemToEdit] = useState<IWishlistItem | null>(null);
   const [itemToDelete, setItemToDelete] = useState<IWishlistItem | null>(null);
 
   useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (!trimmed) {
+      return;
+    }
     const timer = setTimeout(() => {
-      setDebouncedSearch(searchInput.trim());
+      setDebouncedSearch(trimmed);
     }, 250);
     return () => clearTimeout(timer);
   }, [searchInput]);
+
+  const updateUrlParams = (updates: { tab?: WishlistTab; cat?: string }) => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    if (updates.tab !== undefined) {
+      if (updates.tab === "want") params.delete("tab");
+      else params.set("tab", updates.tab);
+    }
+
+    if (updates.cat !== undefined) {
+      if (!updates.cat || updates.cat === "All") params.delete("cat");
+      else params.set("cat", updates.cat);
+    }
+
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchInput(value);
+    if (!value.trim()) {
+      setDebouncedSearch("");
+    }
+  };
+
+  const handleTabChange = (tab: WishlistTab) => {
+    if (tab === activeTab) return;
+    updateUrlParams({ tab });
+  };
+
+  const handleCategoryChange = (cat: string) => {
+    if (cat === categoryFilter) return;
+    updateUrlParams({ cat });
+  };
 
   const queryArgs = useMemo<WishlistQueryParams>(() => {
     const params: WishlistQueryParams = { status: activeTab };
@@ -51,18 +107,22 @@ export function WishlistPage() {
     return params;
   }, [activeTab, categoryFilter, debouncedSearch]);
 
-  const { data, isLoading, isFetching, isError, refetch } =
+  // Use `currentData` so switching tabs/filters never flashes items from
+  // the previously active tab while the new query is loading.
+  const { currentData, data, isLoading, isFetching, isError, refetch } =
     useGetWishlistQuery(queryArgs);
 
   const [toggleItem] = useToggleWishlistItemMutation();
   const [deleteItem, { isLoading: isDeleting }] =
     useDeleteWishlistItemMutation();
 
-  const items = data?.items ?? [];
-  const counts = data?.counts ?? { wantToBuy: 0, purchased: 0, total: 0 };
+  const isTransitioning = isFetching && !currentData;
+  const items = currentData?.items ?? [];
+  const counts = currentData?.counts ?? data?.counts ?? EMPTY_COUNTS;
+
   const customCategories = useMemo(
-    () => data?.customCategories ?? [],
-    [data?.customCategories],
+    () => currentData?.customCategories ?? data?.customCategories ?? [],
+    [currentData?.customCategories, data?.customCategories],
   );
 
   const allCategories = useMemo(
@@ -77,7 +137,9 @@ export function WishlistPage() {
   const clearFilters = () => {
     setSearchInput("");
     setDebouncedSearch("");
-    setCategoryFilter("All");
+    if (categoryFilter !== "All") {
+      updateUrlParams({ cat: "All" });
+    }
   };
 
   const handleTogglePurchased = async (item: IWishlistItem) => {
@@ -114,19 +176,19 @@ export function WishlistPage() {
 
       <WishlistFilters
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         counts={counts}
         search={searchInput}
-        onSearchChange={setSearchInput}
+        onSearchChange={handleSearchChange}
         category={categoryFilter}
         categories={allCategories}
-        onCategoryChange={setCategoryFilter}
+        onCategoryChange={handleCategoryChange}
         hasActiveFilters={hasActiveFilters}
         onClearFilters={clearFilters}
       />
 
       {/* Main Content */}
-      {isLoading ? (
+      {isLoading || isTransitioning ? (
         <WishlistSkeleton />
       ) : isError ? (
         <div className="rounded-2xl border border-red-500/20 bg-red-500/[0.05] p-8 flex flex-col items-center text-center gap-3">
@@ -164,7 +226,7 @@ export function WishlistPage() {
               title="No purchased items yet"
               description="Items you mark as purchased will appear here for your records."
               actionLabel="View Want to Buy"
-              onAction={() => setActiveTab("want")}
+              onAction={() => handleTabChange("want")}
             />
           ) : (
             <EmptyState
@@ -182,7 +244,7 @@ export function WishlistPage() {
             <p className="text-[11px] text-white/35 text-right">Updating…</p>
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            <AnimatePresence mode="popLayout">
+            <AnimatePresence initial={false}>
               {items.map((item) => (
                 <WishlistItemCard
                   key={item.id}

@@ -12,6 +12,7 @@ export const actionService = createApi({
   reducerPath: "actionService",
   baseQuery: axiosBaseQuery(),
   tagTypes: ["Action"],
+  keepUnusedDataFor: 120,
 
   endpoints: (builder) => ({
     // ── Create ──────────────────────────────────────────────────────────

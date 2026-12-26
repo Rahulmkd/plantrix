@@ -16,20 +16,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  return withApiHandler(
-    req,
-    async () => {
-      const user = requireAuth(req);
-      const result = await authService.getCurrentUser(user.id);
+  return withApiHandler(req, async () => {
+    const user = requireAuth(req);
+    const result = await authService.getCurrentUser(user.id);
 
-      return sendResponse(200, {
-        success: true,
-        message: "User details fetched successfully",
-        data: result,
-      });
-    },
-    { authRateLimit: true },
-  );
+    return sendResponse(200, {
+      success: true,
+      message: "User details fetched successfully",
+      data: result,
+    });
+  });
 }
 
 export async function PATCH(req: NextRequest) {

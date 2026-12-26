@@ -129,27 +129,39 @@ export const PRIORITY_CONFIG: Record<
 /*                              DATE HELPERS                                  */
 /* -------------------------------------------------------------------------- */
 
-/** Get the ISO date string (YYYY-MM-DD) of the Monday for a given Date. */
+function formatLocalDate(d: Date): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function parseLocalDate(dateStr: string): Date {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+}
+
+/** Get the local ISO date string (YYYY-MM-DD) of the Monday for a given Date. */
 export function getMondayOf(date: Date): string {
-  const d = new Date(date);
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const day = d.getDay();
   // getDay() returns 0=Sun … 6=Sat; shift so Mon=0
   const diff = (day + 6) % 7;
   d.setDate(d.getDate() - diff);
-  return d.toISOString().split("T")[0];
+  return formatLocalDate(d);
 }
 
-/** Add `weeks` weeks to a YYYY-MM-DD weekStart string. */
+/** Add `weeks` weeks to a YYYY-MM-DD weekStart string in local time. */
 export function shiftWeek(weekStart: string, weeks: number): string {
-  const d = new Date(weekStart);
+  const d = parseLocalDate(weekStart);
   d.setDate(d.getDate() + weeks * 7);
-  return d.toISOString().split("T")[0];
+  return formatLocalDate(d);
 }
 
 /** "Jul 20 – Jul 26, 2026" display label. */
 export function getWeekRangeLabel(weekStart: string): string {
-  const start = new Date(weekStart);
-  const end = new Date(weekStart);
+  const start = parseLocalDate(weekStart);
+  const end = parseLocalDate(weekStart);
   end.setDate(end.getDate() + 6);
 
   const fmt = (d: Date) =>
@@ -162,7 +174,7 @@ export function getWeekRangeLabel(weekStart: string): string {
  * Day-of-month + month label for a specific day offset from weekStart.
  */
 export function getDayDateLabel(weekStart: string, offset: number): string {
-  const d = new Date(weekStart);
+  const d = parseLocalDate(weekStart);
   d.setDate(d.getDate() + offset);
   const month = d.toLocaleDateString("en-US", { month: "short" });
   return `${d.getDate()} ${month}`;

@@ -4,6 +4,7 @@
 /*                             RECENT ACTIVITY CARD                           */
 /* -------------------------------------------------------------------------- */
 
+import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle2 } from "lucide-react";
 import { useGetTasksQuery } from "@/features/tasks/services/task.service";
@@ -11,12 +12,17 @@ import { useGetTasksQuery } from "@/features/tasks/services/task.service";
 export function RecentActivityCard() {
   const { data: tasksData, isLoading } = useGetTasksQuery();
 
-  const recent = (tasksData ?? [])
-    .filter((t) => t.completed)
-    .sort(
-      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-    )
-    .slice(0, 5);
+  const recent = useMemo(
+    () =>
+      (tasksData ?? [])
+        .filter((t) => t.completed)
+        .sort(
+          (a, b) =>
+            new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+        )
+        .slice(0, 5),
+    [tasksData],
+  );
 
   return (
     <motion.div

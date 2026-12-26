@@ -4,7 +4,6 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Settings as SettingsIcon, Bell, Shield, Palette, Globe, Save } from "lucide-react";
 import { toast } from "sonner";
-import { DashboardShell } from "@/components/layout/DashboardShell";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 
@@ -87,7 +86,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <DashboardShell>
+    <>
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -188,6 +187,6 @@ export default function SettingsPage() {
           </div>
         </motion.div>
       </div>
-    </DashboardShell>
+    </>
   );
 }

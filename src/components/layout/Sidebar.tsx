@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -36,16 +36,16 @@ const navItems = [
 ];
 
 const bottomItems = [
-  { href: "#", icon: Shield, label: "Security" },
-  { href: "#", icon: Bell, label: "Notifications" },
-  { href: "#", icon: HelpCircle, label: "Help" },
+  { icon: Shield, label: "Security" },
+  { icon: Bell, label: "Notifications" },
+  { icon: HelpCircle, label: "Help" },
 ];
 
 /* -------------------------------------------------------------------------- */
 /*                        SHARED NAV LIST (desktop + mobile)                  */
 /* -------------------------------------------------------------------------- */
 
-function NavList({
+const NavList = memo(function NavList({
   collapsed,
   onNavigate,
 }: {
@@ -57,16 +57,18 @@ function NavList({
   return (
     <>
       {/* Main nav */}
-      <nav className="flex-1 p-3 space-y-1 mt-4">
+      <nav className="flex-1 p-3 space-y-1 mt-4" aria-label="Main navigation">
         {navItems.map((item) => {
-          const active = pathname === item.href;
+          const active =
+            pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Link
               key={item.href}
               href={item.href}
               onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all duration-200 group",
+                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-200 group",
                 active
                   ? "bg-violet-500/15 text-violet-300 border-l-2 border-violet-500"
                   : "text-white/40 hover:text-white/70 hover:bg-white/5",
@@ -75,18 +77,15 @@ function NavList({
               <item.icon
                 className={cn("h-4 w-4 shrink-0", active && "text-violet-400")}
               />
-              <motion.span
-                animate={{
-                  opacity: collapsed ? 0 : 1,
-                  width: collapsed ? 0 : "auto",
-                }}
-                className="overflow-hidden whitespace-nowrap font-medium"
-              >
-                {item.label}
-              </motion.span>
+              {!collapsed && (
+                <span className="overflow-hidden whitespace-nowrap font-medium">
+                  {item.label}
+                </span>
+              )}
               {active && !collapsed && (
                 <motion.div
                   layoutId="active-indicator"
+                  transition={{ type: "spring", stiffness: 500, damping: 38 }}
                   className="ml-auto h-1.5 w-1.5 rounded-full bg-violet-400"
                 />
               )}
@@ -98,28 +97,24 @@ function NavList({
       {/* Bottom nav */}
       <div className="p-3 border-t border-white/5 space-y-1">
         {bottomItems.map((item) => (
-          <Link
+          <button
             key={item.label}
-            href={item.href}
+            type="button"
             onClick={onNavigate}
-            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/30 hover:text-white/60 hover:bg-white/5 transition-all"
+            className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/30 hover:text-white/60 hover:bg-white/5 transition-colors cursor-pointer text-left"
           >
             <item.icon className="h-4 w-4 shrink-0" />
-            <motion.span
-              animate={{
-                opacity: collapsed ? 0 : 1,
-                width: collapsed ? 0 : "auto",
-              }}
-              className="overflow-hidden whitespace-nowrap"
-            >
-              {item.label}
-            </motion.span>
-          </Link>
+            {!collapsed && (
+              <span className="overflow-hidden whitespace-nowrap">
+                {item.label}
+              </span>
+            )}
+          </button>
         ))}
       </div>
     </>
   );
-}
+});
 
 /* -------------------------------------------------------------------------- */
 /*                                   SIDEBAR                                  */
@@ -131,13 +126,18 @@ interface SidebarProps {
   onMobileClose?: () => void;
 }
 
-export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
+export const Sidebar = memo(function Sidebar({
+  mobileOpen = false,
+  onMobileClose,
+}: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
 
-  // Auto-close the mobile drawer whenever the route changes.
+  // Auto-close the mobile drawer whenever the route changes while open.
   useEffect(() => {
-    onMobileClose?.();
+    if (mobileOpen) {
+      onMobileClose?.();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
@@ -167,15 +167,17 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
     <>
       {/* ── Desktop: collapsible inline sidebar (md and up) ───────────── */}
       <motion.aside
+        initial={false}
         animate={{ width: collapsed ? 64 : 220 }}
-        transition={{ duration: 0.25, ease: "easeInOut" }}
+        transition={{ duration: 0.22, ease: "easeInOut" }}
         className="hidden md:flex flex-col h-full border-r border-white/5 bg-[#0a0a0f]/80 backdrop-blur-xl relative shrink-0"
       >
         {/* Toggle */}
         <button
-          onClick={() => setCollapsed(!collapsed)}
+          type="button"
+          onClick={() => setCollapsed((prev) => !prev)}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="absolute -right-3 top-6 h-6 w-6 rounded-full border border-white/10 bg-[#0a0a0f] flex items-center justify-center z-10 hover:bg-white/10 transition-colors"
+          className="absolute -right-3 top-6 h-6 w-6 rounded-full border border-white/10 bg-[#0a0a0f] flex items-center justify-center z-10 hover:bg-white/10 transition-colors cursor-pointer"
         >
           {collapsed ? (
             <ChevronRight className="h-3 w-3 text-white/50" />
@@ -222,9 +224,10 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
                 </div>
 
                 <button
+                  type="button"
                   onClick={onMobileClose}
                   aria-label="Close menu"
-                  className="h-8 w-8 rounded-lg bg-white/[0.05] hover:bg-white/10 border border-white/10 flex items-center justify-center transition-colors"
+                  className="h-8 w-8 rounded-lg bg-white/[0.05] hover:bg-white/10 border border-white/10 flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5 text-white/60" />
                 </button>
@@ -237,4 +240,4 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
       </AnimatePresence>
     </>
   );
-}
+});

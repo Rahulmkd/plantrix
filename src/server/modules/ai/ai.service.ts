@@ -4,7 +4,6 @@ import aiRepository from "./ai.repository";
 import { journalAIResponseSchema, SaveJournalDTO } from "./ai.schema";
 import { JsonParser } from "./parsers/json.parser";
 import { journalPrompt } from "./prompts/journal.prompt";
-import aiProvider from "./providers";
 import { TaskFormatter } from "./utils/taskFormatter";
 
 class AIService {
@@ -20,6 +19,8 @@ class AIService {
 
     const formattedTasks = TaskFormatter.format(tasks);
     const prompt = journalPrompt(formattedTasks);
+
+    const { default: aiProvider } = await import("./providers");
 
     let aiResponse;
     try {

@@ -2,7 +2,7 @@
 
 import { CircleAlert } from "lucide-react";
 
-export function ProgressError() {
+export function ProgressError({ onRetry }: { onRetry?: () => void }) {
   return (
     <div className="flex min-h-[260px] items-center justify-center rounded-2xl border border-red-500/10 bg-red-500/[0.035] p-6">
       <div className="max-w-sm text-center">
@@ -18,6 +18,16 @@ export function ProgressError() {
           Something went wrong while loading your productivity data. Please try
           again.
         </p>
+
+        {onRetry && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mt-4 text-xs font-medium text-violet-300 hover:text-white underline underline-offset-4 cursor-pointer"
+          >
+            Retry
+          </button>
+        )}
       </div>
     </div>
   );

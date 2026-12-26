@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
 import { ListTodo } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -27,14 +28,31 @@ import {
   shiftWeek,
 } from "../utils/weekly-schedule.utils";
 
+const WEEK_START_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
 export function WeeklySchedule() {
-  const [weekStart, setWeekStart] = useState(() => getMondayOf(new Date()));
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("All");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const weekParam = searchParams.get("week");
+  const weekStart = useMemo(() => {
+    if (weekParam && WEEK_START_REGEX.test(weekParam)) {
+      return weekParam;
+    }
+    return getMondayOf(new Date());
+  }, [weekParam]);
+
+  const categoryFilter: CategoryFilter = searchParams.get("cat") || "All";
+
   const [showAddTask, setShowAddTask] = useState(false);
   const [preselectedDay, setPreselectedDay] = useState<WeekDay | undefined>();
   const [taskToEdit, setTaskToEdit] = useState<IWeeklyTask | undefined>();
 
-  const { data: plan, isLoading, isError } = useGetWeeklyPlanQuery(weekStart);
+  // Use `currentData` so switching weeks never flashes last week's tasks
+  // under the newly selected week's header while fetching.
+  const { currentData: plan, isLoading, isFetching, isError, refetch } =
+    useGetWeeklyPlanQuery(weekStart);
 
   const tasks = useMemo<IWeeklyTask[]>(() => plan?.tasks ?? [], [plan?.tasks]);
 
@@ -49,11 +67,10 @@ export function WeeklySchedule() {
     );
   }, [plan?.stats]);
 
-  // Derive today's day key for highlighting
   const todayDayKey = useMemo<WeekDay | null>(() => {
     const todayMonday = getMondayOf(new Date());
     if (todayMonday !== weekStart) return null;
-    const jsDay = new Date().getDay(); // 0=Sun … 6=Sat
+    const jsDay = new Date().getDay();
     const keys: (WeekDay | null)[] = [
       "SUN",
       "MON",
@@ -66,12 +83,10 @@ export function WeeklySchedule() {
     return keys[jsDay];
   }, [weekStart]);
 
-  // Dynamic categories list
   const dynamicCategories = useMemo(() => {
     return ["All", ...getAllCategories(tasks)];
   }, [tasks]);
 
-  // Count overdue: tasks on past days (before today in the same week) that aren't completed
   const overdue = useMemo(() => {
     return tasks.filter((t) => {
       if (t.completed || !todayDayKey) return false;
@@ -81,8 +96,30 @@ export function WeeklySchedule() {
     }).length;
   }, [tasks, todayDayKey]);
 
-  const handlePrevWeek = () => setWeekStart((w) => shiftWeek(w, -1));
-  const handleNextWeek = () => setWeekStart((w) => shiftWeek(w, 1));
+  const updateUrlParams = (updates: { week?: string; cat?: string }) => {
+    const params = new URLSearchParams(searchParams.toString());
+    const currentMonday = getMondayOf(new Date());
+
+    if (updates.week !== undefined) {
+      if (updates.week === currentMonday) params.delete("week");
+      else params.set("week", updates.week);
+    }
+
+    if (updates.cat !== undefined) {
+      if (!updates.cat || updates.cat === "All") params.delete("cat");
+      else params.set("cat", updates.cat);
+    }
+
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+
+  const handlePrevWeek = () =>
+    updateUrlParams({ week: shiftWeek(weekStart, -1) });
+  const handleNextWeek = () =>
+    updateUrlParams({ week: shiftWeek(weekStart, 1) });
+  const handleCategoryChange = (cat: CategoryFilter) =>
+    updateUrlParams({ cat });
 
   const handleAddForDay = (day: WeekDay) => {
     setTaskToEdit(undefined);
@@ -108,9 +145,11 @@ export function WeeklySchedule() {
     setTaskToEdit(undefined);
   };
 
-  if (isLoading) return <ScheduleSkeleton />;
+  const isTransitioning = isFetching && !plan;
 
-  if (isError) return <ScheduleError />;
+  if (isLoading || isTransitioning) return <ScheduleSkeleton />;
+
+  if (isError) return <ScheduleError onRetry={() => refetch()} />;
 
   return (
     <div className="space-y-5">
@@ -124,7 +163,7 @@ export function WeeklySchedule() {
       <CategoryFilterBar
         value={categoryFilter}
         categories={dynamicCategories}
-        onChange={setCategoryFilter}
+        onChange={handleCategoryChange}
       />
 
       <WeekStatsStrip stats={stats} />

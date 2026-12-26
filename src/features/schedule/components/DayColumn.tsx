@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import { IWeeklyTask, WeekDay } from "@/features/schedule/types/weekly.types";
@@ -127,9 +128,21 @@ export function DayColumn({
                       ? `Conflict: This task's time (${getTimeRangeLabel(task.startTime, task.duration)}) overlaps with another task on ${DAY_LABELS[dayKey]}`
                       : undefined
                   }
-                  onToggle={() => toggleTask({ id: task.id, weekStart })}
+                  onToggle={async () => {
+                    try {
+                      await toggleTask({ id: task.id, weekStart }).unwrap();
+                    } catch {
+                      toast.error("Couldn't update task status.");
+                    }
+                  }}
                   onEdit={() => onEditTask?.(task)}
-                  onDelete={() => deleteTask({ id: task.id, weekStart })}
+                  onDelete={async () => {
+                    try {
+                      await deleteTask({ id: task.id, weekStart }).unwrap();
+                    } catch {
+                      toast.error("Couldn't delete task.");
+                    }
+                  }}
                 />
               );
             })

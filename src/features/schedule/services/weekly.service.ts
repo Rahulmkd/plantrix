@@ -16,6 +16,7 @@ export const weeklyService = createApi({
   reducerPath: "weeklyService",
   baseQuery: axiosBaseQuery(),
   tagTypes: ["WeeklyPlan"],
+  keepUnusedDataFor: 120,
 
   endpoints: (builder) => ({
     getWeeklyPlan: builder.query<IWeeklyPlan, string>({
@@ -90,14 +91,33 @@ export const weeklyService = createApi({
           ),
         );
         try {
-          await queryFulfilled;
+          const { data: updatedTask } = await queryFulfilled;
+          // Reconcile with the server task directly to avoid an extra GET
+          // refetch and flicker on rapid consecutive toggles.
+          dispatch(
+            weeklyService.util.updateQueryData(
+              "getWeeklyPlan",
+              weekStart,
+              (draft) => {
+                const idx = draft.tasks.findIndex((t) => t.id === id);
+                if (idx !== -1) draft.tasks[idx] = updatedTask;
+                draft.stats.completed = draft.tasks.filter(
+                  (t) => t.completed,
+                ).length;
+                draft.stats.pending = draft.stats.total - draft.stats.completed;
+                draft.stats.progressPercent =
+                  draft.stats.total === 0
+                    ? 0
+                    : Math.round(
+                        (draft.stats.completed / draft.stats.total) * 100,
+                      );
+              },
+            ),
+          );
         } catch {
           patch.undo();
         }
       },
-      invalidatesTags: (_result, _error, { weekStart }) => [
-        { type: "WeeklyPlan", id: weekStart },
-      ],
     }),
 
     deleteWeeklyTask: builder.mutation<void, { id: string; weekStart: string }>(
