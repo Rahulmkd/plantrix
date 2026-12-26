@@ -1,0 +1,17 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="plantrix-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c3aed" />
+      <stop offset="100%" stop-color="#4f46e5" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#plantrix-bg)" />
+  <path
+    d="M20 48V18C20 15.7909 21.7909 14 24 14H35.5C42.4036 14 48 19.5964 48 26.5C48 33.4036 42.4036 39 35.5 39H27.5"
+    stroke="white"
+    stroke-width="6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="35.5" cy="26.5" r="4" fill="white" fill-opacity="0.92" />
+</svg>
