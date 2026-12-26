@@ -1,14 +1,47 @@
+<div align="center">
+
 # Plantrix
 
-**Plantrix** is a full-stack AI-powered personal productivity platform built as a single **Next.js 16 (App Router)** application with TypeScript, Tailwind CSS v4, Prisma, PostgreSQL, Zod, and Redux Toolkit.
+**AI-powered personal productivity, weekly planning, and growth platform.**
 
-Plan daily tasks, run 7-day weekly sprints, generate AI daily journals ("My Story") with **Google Gemini** or **Groq**, track progress with custom SVG analytics, and manage a personal wishlist — all from one deployable codebase.
+Plan daily tasks, run 7-day weekly sprints, generate AI daily journals (**My Story**) with **Google Gemini** or **Groq**, track progress with custom SVG analytics, and manage a personal wishlist — all in a single full-stack **Next.js 16** application.
+
+<p>
+  <a href="https://plantrix-phi.vercel.app/dashboard"><strong>Live Demo »</strong></a>
+  ·
+  <a href="#getting-started">Getting Started</a>
+  ·
+  <a href="#api-reference">API Reference</a>
+  ·
+  <a href="#architecture--project-structure">Architecture</a>
+</p>
+
+<p>
+  <a href="https://plantrix-phi.vercel.app/dashboard"><img src="https://img.shields.io/badge/Live%20Demo-plantrix--phi.vercel.app-7c3aed?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo" /></a>
+  <img src="https://img.shields.io/badge/Next.js-16.2.9-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 16" />
+  <img src="https://img.shields.io/badge/React-19.2.4-20232a?style=for-the-badge&logo=react&logoColor=61dafb" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-5-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript 5" />
+  <img src="https://img.shields.io/badge/Prisma-7.8-2d3748?style=for-the-badge&logo=prisma&logoColor=white" alt="Prisma 7" />
+  <img src="https://img.shields.io/badge/PostgreSQL-Database-4169e1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+</p>
+
+</div>
+
+---
+
+## Live Application
+
+- **Production Dashboard:** [https://plantrix-phi.vercel.app/dashboard](https://plantrix-phi.vercel.app/dashboard)
+- **Repository:** [https://github.com/Rahulmkd/plantrix](https://github.com/Rahulmkd/plantrix)
+
+> Sign up with a new account on the live app to explore the dashboard, daily task manager, 7-day weekly sprint planner, AI journal coach, progress analytics, and wishlist.
 
 ---
 
 ## Table of Contents
 
-- [Features](#features)
+- [Live Application](#live-application)
+- [Key Features](#key-features)
 - [Tech Stack](#tech-stack)
 - [Architecture & Project Structure](#architecture--project-structure)
 - [Database Schema](#database-schema)
@@ -16,44 +49,26 @@ Plan daily tasks, run 7-day weekly sprints, generate AI daily journals ("My Stor
 - [Environment Variables](#environment-variables)
 - [Getting Started](#getting-started)
 - [Available Scripts](#available-scripts)
-- [Security & Authentication Flow](#security--authentication-flow)
+- [Security & Authentication](#security--authentication)
 - [Deployment](#deployment)
-- [Future Expansion (Habits & Career Roadmaps)](#future-expansion-habits--career-roadmaps)
+- [Future Expansion](#future-expansion)
 - [Troubleshooting](#troubleshooting)
 
 ---
 
-## Features
+## Key Features
 
-- **Authentication & Account Management**
-  - Register, login, logout, logout from all devices, profile updates, and full account deletion.
-  - Dual-token JWT lifecycle: short-lived in-memory access tokens paired with SHA-256 hashed, single-use refresh tokens in `httpOnly` cookies.
-  - Timing-safe password verification using `bcrypt` with a dummy hash fallback.
-  - Single-flight token refresh deduplication and session-version guarding to prevent rotation races.
-- **Dashboard (`/dashboard`)**
-  - Time-aware greeting, daily task counts, progress bar, upcoming scheduled tasks, and recent completed activity.
-  - Persistent shared dashboard shell (`src/app/(dashboard)/layout.tsx`) with collapsible sidebar, mobile drawer, and navbar dropdown that stay mounted across route transitions.
-- **Daily Tasks & Actions (`/my-task`)**
-  - Create, edit, toggle, and delete daily tasks scoped to the configured timezone offset (defaults to UTC+5:30 IST).
-  - Group tasks under custom Action categories with ownership isolation (`404` shielding).
-  - Optimistic RTK Query updates that reconcile directly with the server response and surface error toasts on failure.
-- **Weekly Sprint Planner (`/my-task`)**
-  - Monday-anchored 7-day planner with `HIGH`, `MEDIUM`, and `LOW` priorities, durations, start times, descriptions, and recurring weekly task sync.
-  - Schedule conflict detection, overdue task alerts, custom categories (stored locally with backwards-compatible fallback), and URL-synced week/category navigation (`?week=YYYY-MM-DD&cat=...`) for browser Back/Forward support.
-  - Local-timezone date arithmetic to avoid UTC midnight drift.
-- **AI Productivity Coach & Journaling (`/story`)**
-  - Two-step workflow: generate a non-destructive preview from today's tasks (`POST /api/v1/ai/journal`), then explicitly save it (`POST /api/v1/ai/save`).
-  - Supports **Google Gemini** (`gemini-2.5-flash`) and **Groq** (`llama-3.3-70b-versatile`) via LangChain.
-  - Strict Zod validation on parsed JSON LLM output.
-  - Lazy-loaded AI providers so journal history and save endpoints carry no LLM startup overhead.
-- **Progress Tracking (`/progress`)**
-  - Custom mathematical SVG trend charts, radial score gauges, completion rates, personal bests, and historical averages.
-- **Wishlist (`/wishlist`)**
-  - Track *Want to Buy* and *Purchased* items with optional product links, notes, default + custom categories, debounced search, optimistic status toggles, and URL-synced tab/category filters (`?tab=purchased&cat=...`).
-- **Career Roadmap (`/roadmap`)**
-  - Dedicated route linking out to the external roadmap resource, with a modular backend scaffold ready for native expansion.
-- **Settings (`/settings`) & Profile (`/profile`)**
-  - Notification, security, appearance, and region preference controls alongside profile editing and confirmed account deletion.
+| Module | Route | Highlights |
+| --- | --- | --- |
+| **Dashboard** | `/dashboard` | Time-aware greeting, daily task counts, progress bar, upcoming scheduled tasks, and recent completed activity inside a persistent layout shell (`src/app/(dashboard)/layout.tsx`) with collapsible sidebar, mobile drawer, and navbar dropdown. |
+| **Daily Tasks & Actions** | `/my-task` | Create, edit, toggle, and delete daily tasks scoped to the configured timezone offset (defaults to UTC+5:30 IST). Group tasks under custom Action categories with ownership isolation and optimistic RTK Query updates with error toast rollback. |
+| **Weekly Sprint Planner** | `/my-task` | Monday-anchored 7-day planner with `HIGH` / `MEDIUM` / `LOW` priorities, durations, start times, descriptions, recurring weekly task sync, schedule conflict detection, overdue alerts, custom categories, local-timezone date math, and URL-synced week/category navigation (`?week=YYYY-MM-DD&cat=...`). |
+| **AI Productivity Coach & Journal** | `/story` | Two-step workflow: generate a non-destructive preview from today's tasks (`POST /api/v1/ai/journal`), then explicitly save it (`POST /api/v1/ai/save`). Powered by **Google Gemini** (`gemini-2.5-flash`) or **Groq** (`llama-3.3-70b-versatile`) via LangChain with strict Zod validation and lazy-loaded providers. |
+| **Progress Analytics** | `/progress` | Custom mathematical SVG trend charts, radial score gauges, completion rates, personal bests, and historical averages. |
+| **Wishlist** | `/wishlist` | Track *Want to Buy* and *Purchased* items with product links, notes, default + custom categories, debounced search, optimistic status toggles, and URL-synced tab/category filters (`?tab=purchased&cat=...`). |
+| **Career Roadmap** | `/roadmap` | Dedicated route linking to the external SDE roadmap resource, backed by a modular server scaffold ready for native expansion. |
+| **Profile & Settings** | `/profile`, `/settings` | Profile editing, confirmed account deletion, and notification, security, appearance, and region preference controls. |
+| **Auth & Sessions** | `/login`, `/register` | Register, login, logout, logout from all devices, dual-token JWT auth with rotating `httpOnly` refresh cookies, timing-safe `bcrypt` verification, and race-free single-flight refresh. |
 
 ---
 
@@ -61,24 +76,40 @@ Plan daily tasks, run 7-day weekly sprints, generate AI daily journals ("My Stor
 
 | Layer | Technology |
 | --- | --- |
-| Framework | Next.js `16.2.9` (App Router, React `19.2.4`, React Compiler) |
-| Language | TypeScript `5` |
-| Styling | Tailwind CSS `v4`, dark obsidian theme with violet/purple accents |
-| Animations & UI | Framer Motion `12`, Lucide React, Radix Slot, Sonner |
-| State & Data Fetching | Redux Toolkit `2`, RTK Query, Axios (same-origin) |
-| Forms & Validation | React Hook Form, Zod `4` |
-| Backend | Next.js Route Handlers + modular services/repositories (`src/server/`) |
-| Database & ORM | PostgreSQL (Neon compatible), Prisma `7` with `@prisma/adapter-pg` |
-| Auth & Security | `jsonwebtoken`, `bcrypt`, SHA-256 refresh token hashing, security headers, tiered rate limiting |
-| AI Integration | LangChain (`@langchain/core`, `@langchain/google`, `@langchain/groq`) |
+| **Framework** | Next.js `16.2.9` (App Router, React `19.2.4`, React Compiler) |
+| **Language** | TypeScript `5` (strict mode) |
+| **Styling** | Tailwind CSS `v4`, dark obsidian theme with violet/purple accents |
+| **UI & Motion** | Framer Motion `12`, Lucide React, Radix Slot, Sonner |
+| **State & Data** | Redux Toolkit `2`, RTK Query, Axios (same-origin) |
+| **Forms & Validation** | React Hook Form `7`, Zod `4` |
+| **Backend** | Next.js Route Handlers + layered modules (`src/server/`) |
+| **Database & ORM** | PostgreSQL (Neon compatible), Prisma `7.8` with `@prisma/adapter-pg` |
+| **Auth & Security** | `jsonwebtoken`, `bcrypt`, SHA-256 refresh token hashing, security headers, tiered rate limiting |
+| **AI Providers** | LangChain (`@langchain/core`, `@langchain/google`, `@langchain/groq`) |
 
 ---
 
 ## Architecture & Project Structure
 
+Plantrix runs as a single deployable full-stack Next.js application with clean separation between UI features, RTK Query API clients, Next.js Route Handlers, and layered server modules (`container → service → repository → Prisma`).
+
+```mermaid
+flowchart LR
+    Client["Browser UI<br/>(Next.js App Router + React 19)"]
+    State["Redux Toolkit & RTK Query<br/>(Axios + Single-Flight Refresh)"]
+    API["Route Handlers<br/>(/api/v1/* + Rate Limit + Zod)"]
+    Modules["Server Modules<br/>(Service / Repository / Mapper)"]
+    DB[("PostgreSQL<br/>(Prisma 7 + adapter-pg)")]
+    AI["AI Providers<br/>(Gemini 2.5 Flash / Groq Llama 3.3)"]
+
+    Client --> State --> API --> Modules
+    Modules --> DB
+    Modules -. "Lazy-loaded on journal generation" .-> AI
+```
+
 ```text
 ├── prisma/
-│   ├── schema.prisma                # PostgreSQL models & relations
+│   ├── schema.prisma                # PostgreSQL models & relations (9 models)
 │   └── migrations/                  # Prisma migration history
 ├── public/                          # Static assets
 ├── src/
@@ -88,7 +119,7 @@ Plan daily tasks, run 7-day weekly sprints, generate AI daily journals ("My Stor
 │   │   │   └── v1/                  # Route Handlers: auth, action, task, ai, weekly, wishlist
 │   │   ├── (auth)/                  # /login, /register
 │   │   ├── (dashboard)/
-│   │   │   ├── layout.tsx           # Persistent DashboardShell (AuthGuard, GlowBackground, Navbar, Sidebar)
+│   │   │   ├── layout.tsx           # Persistent DashboardShell (AuthGuard, Navbar, Sidebar)
 │   │   │   ├── dashboard/           # /dashboard
 │   │   │   ├── my-task/             # /my-task (Daily tasks + Weekly planner)
 │   │   │   ├── wishlist/            # /wishlist
@@ -119,12 +150,12 @@ Plan daily tasks, run 7-day weekly sprints, generate AI daily journals ("My Stor
 │   │   ├── tasks/
 │   │   ├── users/
 │   │   └── wishlist/
-│   ├── hooks/                       # Shared client hooks (useIsMounted)
+│   ├── hooks/                       # Shared client hooks
 │   ├── lib/                         # Same-origin Axios client, single-flight refresh, in-memory token store
 │   ├── providers/                   # AppProvider, AuthInitializer
 │   ├── redux/                       # Store, hooks, axiosBaseQuery, auth slice
 │   ├── server/                      # Server-only modular backend
-│   │   ├── config/env.ts            # Lazy Zod-validated environment configuration
+│   │   ├── config/env.ts            # Lazy Zod-validated environment config
 │   │   ├── lib/prisma.ts            # Lazy globalThis PrismaClient singleton (PrismaPg adapter)
 │   │   ├── modules/
 │   │   │   ├── action/              # interface, response, mapper, schema, repository, service, container
@@ -138,7 +169,7 @@ Plan daily tasks, run 7-day weekly sprints, generate AI daily journals ("My Stor
 │   │   ├── types/                   # ApiResponse & IJwtPayload
 │   │   └── utils/                   # api-error, auth, date, http, jwt, rate-limit
 │   └── types/                       # Shared frontend API response types
-├── .env.example                     # Template environment configuration
+├── .env.example                     # Environment variable template
 ├── eslint.config.mjs                # ESLint 9 + Next.js rules
 ├── next.config.ts                   # Standalone output, security headers, externalized AI packages
 ├── postcss.config.mjs               # Tailwind CSS v4 PostCSS config
@@ -152,21 +183,23 @@ Plan daily tasks, run 7-day weekly sprints, generate AI daily journals ("My Stor
 
 Defined in [`prisma/schema.prisma`](prisma/schema.prisma) for PostgreSQL:
 
-- **`User`** — Account credentials, profile info (`name`, `email`, `password`, `phoneNumber`), timestamps.
-- **`RefreshToken`** — Hashed single-use refresh tokens with expiry and cascade delete.
-- **`Action`** — User-owned project/category containers for daily tasks.
-- **`Task`** — Daily tasks with optional `time`, optional `actionId`, and `completed` status.
-- **`Journal`** — Saved daily AI retrospectives (`summary`, `productivityScore`, `completedTasks`, `pendingTasks`).
-- **`WeeklyPlan`** — One plan per `(userId, weekStart)` pair.
-- **`WeeklyTask`** — Scheduled weekly tasks (`day`, `priority`, `category`, `duration`, `startTime`, `repeatWeekly`, `sourceTaskId`, `completed`).
-- **`WishlistCategory`** — User-defined custom wishlist categories (unique per `userId` + `name`).
-- **`WishlistItem`** — Wishlist items with optional `productLink`, `notes`, `category`, `purchased`, and `purchasedAt`.
+| Model | Purpose |
+| --- | --- |
+| `User` | Account credentials, profile fields (`name`, `email`, `password`, `phoneNumber`), and timestamps. |
+| `RefreshToken` | SHA-256 hashed single-use refresh tokens with expiry and cascade delete. |
+| `Action` | User-owned project/category containers for daily tasks. |
+| `Task` | Daily tasks with optional `time`, optional `actionId`, and `completed` state. |
+| `Journal` | Saved daily AI retrospectives (`summary`, `productivityScore`, `completedTasks`, `pendingTasks`). |
+| `WeeklyPlan` | One sprint plan per `(userId, weekStart)` pair. |
+| `WeeklyTask` | Scheduled weekly tasks (`day`, `priority`, `category`, `duration`, `startTime`, `repeatWeekly`, `sourceTaskId`, `completed`). |
+| `WishlistCategory` | User-defined custom wishlist categories (unique per `userId` + `name`). |
+| `WishlistItem` | Wishlist items with optional `productLink`, `notes`, `category`, `purchased`, and `purchasedAt`. |
 
 ---
 
 ## API Reference
 
-All routes return a consistent JSON envelope:
+All endpoints return a consistent JSON envelope:
 
 ```json
 {
@@ -176,7 +209,7 @@ All routes return a consistent JSON envelope:
 }
 ```
 
-Errors return `{ "success": false, "status": "fail" | "error", "message": "..." }` (with stack traces included only outside production). Protected routes expect `Authorization: Bearer <accessToken>`.
+Errors return `{ "success": false, "status": "fail" | "error", "message": "..." }` (stack traces are omitted in production). Protected routes require `Authorization: Bearer <accessToken>`.
 
 ### Health
 
@@ -190,12 +223,12 @@ Errors return `{ "success": false, "status": "fail" | "error", "message": "..." 
 | --- | --- | --- | --- | --- |
 | `POST` | `/api/v1/auth/register` | Public | 20/min | Create account, set refresh cookie, return user + access token |
 | `POST` | `/api/v1/auth/login` | Public | 20/min | Authenticate user, set refresh cookie, return user + access token |
-| `POST` | `/api/v1/auth/refresh-token` | Cookie | 60/min | Rotate refresh cookie and return new access token |
+| `POST` | `/api/v1/auth/refresh-token` | Cookie | 60/min | Rotate refresh cookie and issue a new access token |
 | `POST` | `/api/v1/auth/logout` | Bearer | 20/min | Revoke current refresh token and clear cookie |
 | `POST` | `/api/v1/auth/logout-all-devices` | Bearer | 20/min | Revoke all refresh tokens for the user and clear cookie |
 | `GET` | `/api/v1/auth/me` | Bearer | 300/min | Fetch current user profile |
 | `PATCH` | `/api/v1/auth/me` | Bearer | 20/min | Update `name` and/or `phoneNumber` |
-| `DELETE` | `/api/v1/auth/me` | Bearer | 20/min | Delete account and all associated records |
+| `DELETE` | `/api/v1/auth/me` | Bearer | 20/min | Delete account and cascade-delete all associated records |
 | `PATCH` | `/api/v1/auth/profile` | Bearer | 20/min | Alias for updating profile |
 | `DELETE` | `/api/v1/auth/delete-account` | Bearer | 20/min | Alias for deleting account |
 
@@ -205,26 +238,26 @@ Errors return `{ "success": false, "status": "fail" | "error", "message": "..." 
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/action` | Bearer | List user's actions with task counts |
 | `POST` | `/api/v1/action` | Bearer | Create a new action |
-| `GET` | `/api/v1/action/:id` | Bearer | Fetch single action |
+| `GET` | `/api/v1/action/:id` | Bearer | Fetch a single action |
 | `PATCH` | `/api/v1/action/:id` | Bearer | Update action name |
-| `DELETE` | `/api/v1/action/:id` | Bearer | Delete action (blocked with `409` if tasks are still attached) |
+| `DELETE` | `/api/v1/action/:id` | Bearer | Delete action (returns `409` if tasks are still attached) |
 
 ### Tasks (`/api/v1/task`)
 
 | Method | Endpoint | Auth | Description |
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/task` | Bearer | List today's tasks (in configured timezone) |
-| `POST` | `/api/v1/task` | Bearer | Create a task |
-| `GET` | `/api/v1/task/:id` | Bearer | Fetch single task |
+| `POST` | `/api/v1/task` | Bearer | Create a daily task |
+| `GET` | `/api/v1/task/:id` | Bearer | Fetch a single task |
 | `PATCH` | `/api/v1/task/:id` | Bearer | Update task fields |
 | `PATCH` | `/api/v1/task/:id/toggle` | Bearer | Toggle task completion status |
-| `DELETE` | `/api/v1/task/:id` | Bearer | Delete task |
+| `DELETE` | `/api/v1/task/:id` | Bearer | Delete a task |
 
 ### AI & Journals (`/api/v1/ai`)
 
 | Method | Endpoint | Auth | Description |
 | --- | --- | --- | --- |
-| `POST` | `/api/v1/ai/journal` | Bearer | Generate today's AI journal preview (not saved) |
+| `POST` | `/api/v1/ai/journal` | Bearer | Generate today's AI journal preview (non-destructive) |
 | `POST` | `/api/v1/ai/save` | Bearer | Save a journal entry for today (`409` if already saved today) |
 | `GET` | `/api/v1/ai/journals` | Bearer | Fetch journal history (newest first) |
 
@@ -236,19 +269,19 @@ Errors return `{ "success": false, "status": "fail" | "error", "message": "..." 
 | `POST` | `/api/v1/weekly/tasks` | Bearer | Create weekly task (auto-creates plan if needed) |
 | `PATCH` | `/api/v1/weekly/tasks/:id` | Bearer | Update weekly task fields |
 | `PATCH` | `/api/v1/weekly/tasks/:id/toggle` | Bearer | Toggle weekly task completion |
-| `DELETE` | `/api/v1/weekly/tasks/:id` | Bearer | Delete weekly task |
+| `DELETE` | `/api/v1/weekly/tasks/:id` | Bearer | Delete a weekly task |
 
 ### Wishlist (`/api/v1/wishlist`)
 
 | Method | Endpoint | Auth | Description |
 | --- | --- | --- | --- |
-| `GET` | `/api/v1/wishlist` | Bearer | List items (`?status=want\|purchased\|all&category=...&search=...`) with counts & custom categories |
+| `GET` | `/api/v1/wishlist` | Bearer | List items (`?status=want\|purchased\|all&category=...&search=...`) with counts and custom categories |
 | `POST` | `/api/v1/wishlist` | Bearer | Create wishlist item (auto-persists new custom categories) |
-| `GET` | `/api/v1/wishlist/:id` | Bearer | Fetch single item |
+| `GET` | `/api/v1/wishlist/:id` | Bearer | Fetch a single item |
 | `PATCH` | `/api/v1/wishlist/:id` | Bearer | Update wishlist item |
-| `PATCH` | `/api/v1/wishlist/:id/toggle` | Bearer | Toggle purchased state & `purchasedAt` timestamp |
-| `DELETE` | `/api/v1/wishlist/:id` | Bearer | Delete wishlist item |
-| `GET` | `/api/v1/wishlist/categories` | Bearer | Fetch default and custom categories |
+| `PATCH` | `/api/v1/wishlist/:id/toggle` | Bearer | Toggle purchased state and `purchasedAt` timestamp |
+| `DELETE` | `/api/v1/wishlist/:id` | Bearer | Delete a wishlist item |
+| `GET` | `/api/v1/wishlist/categories` | Bearer | List default and custom categories |
 | `POST` | `/api/v1/wishlist/categories` | Bearer | Create a custom category |
 | `DELETE` | `/api/v1/wishlist/categories/:id` | Bearer | Delete a custom category |
 
@@ -256,68 +289,73 @@ Errors return `{ "success": false, "status": "fail" | "error", "message": "..." 
 
 ## Environment Variables
 
-Copy `.env.example` to `.env` and configure the following values:
+Copy [`.env.example`](.env.example) to `.env` and configure the following values:
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
 | `NODE_ENV` | No | `development` | `development`, `production`, or `test` |
 | `DATABASE_URL` | Yes | — | PostgreSQL connection string |
-| `JWT_ACCESS_TOKEN_SECRET` | Yes | — | Secret key for access tokens (min 32 characters) |
+| `JWT_ACCESS_TOKEN_SECRET` | Yes | — | Secret key for access tokens (minimum 32 characters) |
 | `JWT_ACCESS_TOKEN_EXPIRY` | Yes | — | Access token expiry (e.g. `15m`) |
-| `JWT_REFRESH_TOKEN_SECRET` | Yes | — | Secret key for refresh tokens (min 32 characters) |
+| `JWT_REFRESH_TOKEN_SECRET` | Yes | — | Secret key for refresh tokens (minimum 32 characters, distinct from access secret) |
 | `JWT_REFRESH_TOKEN_EXPIRY` | Yes | — | Refresh token expiry (e.g. `30d`) |
 | `AI_PROVIDER` | No | `gemini` | Active AI provider: `gemini` or `groq` |
 | `GEMINI_API_KEY` | If using Gemini | `""` | Google Gemini API key |
 | `GROQ_API_KEY` | If using Groq | `""` | Groq API key |
 | `APP_TIMEZONE_OFFSET_MINUTES` | No | `330` | Offset in minutes from UTC (`330` = UTC+5:30 IST) |
 | `NEXT_PUBLIC_BACKEND_API_URL` | No | `""` | Leave empty for same-origin requests |
-| `FRONTEND_URL` | No | `""` | Optional app URL override |
+| `FRONTEND_URL` | No | `""` | Optional public app URL override |
 
-> **Note:** Environment validation runs lazily at request time via `src/server/config/env.ts` so `next build` can collect route metadata safely.
+> **Note:** Environment validation runs lazily at request time via [`src/server/config/env.ts`](src/server/config/env.ts) so `next build` can collect route metadata safely without crashing on missing runtime secrets.
 
 ---
 
 ## Getting Started
 
-### 1. Prerequisites
+### Prerequisites
 
-- **Node.js** 20+ (tested on Node 26)
-- **PostgreSQL** database (local or hosted such as Neon)
-- A **Gemini** or **Groq** API key for AI journaling
+- **Node.js** 20+ (verified on Node `v26.12.1`)
+- **PostgreSQL** database (local instance or hosted, e.g., Neon)
+- A **Google Gemini** or **Groq** API key for AI journaling
 
-### 2. Install Dependencies
+### Local Setup
 
-`postinstall` automatically runs `prisma generate`:
+1. **Clone the repository**
 
-```bash
-npm install
-```
+   ```bash
+   git clone https://github.com/Rahulmkd/plantrix.git
+   cd plantrix
+   ```
 
-### 3. Configure Environment
+2. **Install dependencies** (`postinstall` automatically runs `prisma generate`)
 
-```bash
-cp .env.example .env
-```
+   ```bash
+   npm install
+   ```
 
-Update `.env` with your `DATABASE_URL`, two distinct JWT secrets (32+ chars each), and your AI provider key.
+3. **Configure environment variables**
 
-### 4. Sync the Database Schema
+   ```bash
+   cp .env.example .env
+   ```
 
-Push the Prisma schema to your PostgreSQL database:
+   Update `.env` with your `DATABASE_URL`, two distinct JWT secrets (32+ characters each), and your AI provider API key.
 
-```bash
-npx prisma db push
-```
+4. **Sync the database schema**
 
-> **Migration note:** `prisma/migrations/` currently contains only the wishlist migration (`20261225151500_add_wishlist`). For fresh databases, use `npx prisma db push` (or generate a baseline initial migration before using `npm run prisma:migrate` / `prisma migrate deploy`).
+   ```bash
+   npx prisma db push
+   ```
 
-### 5. Start the Development Server
+   > **Migration note:** `prisma/migrations/` currently contains only the wishlist migration (`20261225151500_add_wishlist`). For a fresh database, use `npx prisma db push` (or generate a baseline initial migration before using `npm run prisma:migrate`).
 
-```bash
-npm run dev
-```
+5. **Run the development server**
 
-Open [http://localhost:3000](http://localhost:3000).
+   ```bash
+   npm run dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 
@@ -325,9 +363,9 @@ Open [http://localhost:3000](http://localhost:3000).
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Start Next.js development server |
+| `npm run dev` | Start the Next.js development server |
 | `npm run build` | Generate Prisma Client and run production build (`next build --webpack`) |
-| `npm run start` | Start Next.js server (note: see Deployment for standalone mode) |
+| `npm run start` | Start the Next.js server (see [Deployment](#deployment) for standalone mode) |
 | `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
 | `npm run lint` | Run ESLint across the project |
 | `npm run prisma:generate` | Regenerate Prisma Client |
@@ -336,69 +374,77 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ---
 
-## Security & Authentication Flow
+## Security & Authentication
 
-- **In-memory access tokens**: Never stored in `localStorage` or `sessionStorage`.
-- **Single-use refresh tokens**: Stored in PostgreSQL as SHA-256 hashes and delivered via `httpOnly`, `sameSite: "lax"` cookies (`secure: true` in production). Atomic `deleteMany` prevents concurrent reuse.
-- **Race-free token refresh**: `AuthInitializer` and the Axios 401 interceptor share a single-flight `refreshAccessToken()` promise and verify a monotonic `sessionVersion` so background session restore never overwrites a newer login/logout.
-- **Cache isolation**: All five RTK Query caches are reset on login, registration, logout, and account deletion so account switches never display stale data.
-- **Request hardening**:
-  - 10KB JSON request body cap (`413` on oversized payloads).
-  - Strict Zod `.strict()` schemas on request bodies and query parameters.
+- **In-memory access tokens:** Never persisted to `localStorage` or `sessionStorage`.
+- **Single-use rotating refresh tokens:** Stored in PostgreSQL as SHA-256 hashes and delivered in `httpOnly`, `sameSite: "lax"` cookies (`secure: true` in production). Atomic revocation prevents concurrent reuse.
+- **Race-free token refresh:** `AuthInitializer` and the Axios `401` interceptor share a single-flight `refreshAccessToken()` promise guarded by a monotonic `sessionVersion` so background restores never overwrite a newer login or logout.
+- **Cache isolation:** All five RTK Query caches (`action`, `task`, `ai`, `weekly`, `wishlist`) are reset on login, registration, logout, and account deletion so account switches never leak stale data.
+- **Request hardening:**
+  - `10 KB` JSON body size cap (`413` on oversized payloads).
+  - Strict Zod validation on request bodies and query parameters.
   - UUID validation on dynamic `:id` route parameters.
   - Ownership checks returning `404` for both missing and foreign-owned resources.
-  - Security headers configured globally in `next.config.ts`.
-  - Tiered rate limiting: `300/min` API limit (including `GET /api/v1/auth/me`), `60/min` refresh limit, and `20/min` credential/sensitive-mutation limit.
+  - Global security headers configured in [`next.config.ts`](next.config.ts) (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
+  - Tiered in-memory rate limiting: `300 req/min` general API limit (including `GET /api/v1/auth/me`), `60 req/min` refresh limit, and `20 req/min` auth/sensitive-mutation limit.
 
 ---
 
 ## Deployment
 
-Plantrix deploys as a single Next.js application.
+The live production instance is hosted on Vercel:
+
+- **Live Dashboard:** [https://plantrix-phi.vercel.app/dashboard](https://plantrix-phi.vercel.app/dashboard)
+
+### Deploy on Vercel
+
+1. Import the GitHub repository and keep the project root at `/`.
+2. Add all required variables from [Environment Variables](#environment-variables) in Project Settings.
+3. Ensure your PostgreSQL database schema is synced (`npx prisma db push` or your baseline migration).
+4. Deploy — the build command runs `prisma generate && next build --webpack`.
 
 ### Standalone Output (Docker / Self-Hosted)
 
-`next.config.ts` is configured with `output: "standalone"`:
+[`next.config.ts`](next.config.ts) enables `output: "standalone"`:
 
 ```bash
 npm run build
 node .next/standalone/server.js
 ```
 
-*(When `output: "standalone"` is enabled, prefer `node .next/standalone/server.js` over `npm run start` in production environments.)*
-
-### Vercel / Managed Hosting
-
-1. Connect the repository and keep the project root at `/`.
-2. Add all required environment variables from [Environment Variables](#environment-variables).
-3. Ensure your PostgreSQL schema is synced (`npx prisma db push` or your baseline migration).
-4. Deploy — the build script runs `prisma generate && next build --webpack`.
+*(With `output: "standalone"` enabled, prefer `node .next/standalone/server.js` over `npm run start` in production environments.)*
 
 ---
 
-## Future Expansion (Habits & Career Roadmaps)
+## Future Expansion
 
-The backend already includes modular placeholders at:
+Modular backend scaffolds are already in place for upcoming domains:
 
 - `src/server/modules/habits/`
 - `src/server/modules/career-roadmaps/`
 
-To add either module following the existing architecture:
+To implement either module following the existing conventions:
 
-1. Add the Prisma models to `prisma/schema.prisma` and sync/migrate the database.
+1. Add models to `prisma/schema.prisma` and sync/migrate the database.
 2. Implement `*.interface.ts`, `*.schema.ts`, `*.mapper.ts`, `*.response.ts`, `*.repository.ts`, `*.service.ts`, and `*.container.ts`.
-3. Add Route Handlers under `src/app/api/v1/<module>/` wrapped with `withApiHandler`, `requireAuth`, `parseJsonBody` / `parseQuery`, and `sendResponse`.
-4. Add a feature folder under `src/features/<module>/` with its RTK Query service and register it in `src/redux/store/index.ts`.
+3. Add Route Handlers under `src/app/api/v1/<module>/` using `withApiHandler`, `requireAuth`, `parseJsonBody` / `parseQuery`, and `sendResponse`.
+4. Add a matching frontend domain under `src/features/<module>/` with an RTK Query service registered in `src/redux/store/index.ts`.
 
 ---
 
 ## Troubleshooting
 
-- **`Module not found: Can't resolve 'ws'` in dev mode**
-  - `langsmith`, `@langchain/core`, `@langchain/google`, and `@langchain/groq` are externalized via `serverExternalPackages` in `next.config.ts` and lazy-loaded in `ai.service.ts`. If you saw this before restarting, stop any stale `next dev` process and run `npm run dev` again.
-- **Turbopack `os error 80` junction point panic on Windows**
-  - Production builds already use `next build --webpack`. If Turbopack hits the same Windows junction issue in development, run `npx next dev --webpack`.
-- **Missing database tables (`relation "User" does not exist`)**
-  - Run `npx prisma db push` to sync all 9 tables defined in `prisma/schema.prisma`.
-- **Port 3000 already in use**
-  - Stop the existing dev server process (`taskkill /PID <pid> /F` on Windows) before starting a new instance.
+| Issue | Resolution |
+| --- | --- |
+| `Module not found: Can't resolve 'ws'` in dev mode | `langsmith`, `@langchain/core`, `@langchain/google`, and `@langchain/groq` are externalized via `serverExternalPackages` in `next.config.ts` and lazy-loaded in `ai.service.ts`. Stop any stale `next dev` process and restart. |
+| Turbopack `os error 80` junction point panic on Windows | Production builds already use `next build --webpack`. If Turbopack hits the same issue in dev, run `npx next dev --webpack`. |
+| Missing database tables (`relation "User" does not exist`) | Run `npx prisma db push` to sync all 9 tables defined in `prisma/schema.prisma`. |
+| Port `3000` already in use | Stop the running dev server (`taskkill /PID <pid> /F` on Windows) before starting a new instance. |
+
+---
+
+<div align="center">
+
+Built by [Rahulmkd](https://github.com/Rahulmkd) · [Live App](https://plantrix-phi.vercel.app/dashboard)
+
+</div>
