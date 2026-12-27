@@ -9,7 +9,7 @@ export default function Roadmap() {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: "easeOut" }}
-      className="mb-8"
+      className="w-full space-y-6"
     >
       <Roadmapsh />
     </motion.div>

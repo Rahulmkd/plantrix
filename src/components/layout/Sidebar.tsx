@@ -30,9 +30,9 @@ const navItems = [
   { href: "/my-task", icon: ListTodo, label: "My Tasks" },
   { href: "/my-vision", icon: Target, label: "My Vision" },
   { href: "/wishlist", icon: ShoppingBag, label: "Wishlist" },
-  { href: "/roadmap", icon: Map, label: "Roadmap" },
-  { href: "/progress", icon: BarChart3, label: "Progress" },
   { href: "/story", icon: ScrollText, label: "My Story" },
+  { href: "/progress", icon: BarChart3, label: "Progress" },
+  { href: "/roadmap", icon: Map, label: "Roadmap" },
   { href: "/settings", icon: Settings, label: "Settings" },
   { href: "/profile", icon: User, label: "Profile" },
 ];
