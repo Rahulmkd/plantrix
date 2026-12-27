@@ -1,7 +1,13 @@
+import { Journal } from "@prisma/client";
 import { AppError } from "@/server/utils/api-error";
 import { AIMapper } from "./ai.mapper";
 import aiRepository from "./ai.repository";
-import { journalAIResponseSchema, SaveJournalDTO } from "./ai.schema";
+import {
+  CreateJournalDTO,
+  journalAIResponseSchema,
+  SaveJournalDTO,
+  UpdateJournalDTO,
+} from "./ai.schema";
 import { JsonParser } from "./parsers/json.parser";
 import { journalPrompt } from "./prompts/journal.prompt";
 import { TaskFormatter } from "./utils/taskFormatter";
@@ -63,9 +69,78 @@ class AIService {
     return AIMapper.toResponse(journal);
   }
 
+  async createJournal(userId: string, data: CreateJournalDTO) {
+    const journal = await aiRepository.createJournal({
+      userId,
+      summary: data.summary,
+      completedTasks: data.completedTasks,
+      pendingTasks: data.pendingTasks,
+      productivityScore: data.productivityScore,
+    });
+
+    return AIMapper.toResponse(journal);
+  }
+
   async getAllJournals(userId: string) {
     const journals = await aiRepository.getAllJournals(userId);
     return AIMapper.toListResponse(journals);
+  }
+
+  async getJournalById(userId: string, journalId: string) {
+    const journal = await this.assertOwnership(userId, journalId);
+    return AIMapper.toResponse(journal);
+  }
+
+  async updateJournal(
+    userId: string,
+    journalId: string,
+    data: UpdateJournalDTO,
+  ) {
+    await this.assertOwnership(userId, journalId);
+
+    const payload: Partial<{
+      summary: string;
+      completedTasks: number;
+      pendingTasks: number;
+      productivityScore: number;
+    }> = {};
+
+    if (data.summary !== undefined) payload.summary = data.summary;
+    if (data.completedTasks !== undefined) {
+      payload.completedTasks = data.completedTasks;
+    }
+    if (data.pendingTasks !== undefined) {
+      payload.pendingTasks = data.pendingTasks;
+    }
+    if (data.productivityScore !== undefined) {
+      payload.productivityScore = data.productivityScore;
+    }
+
+    if (Object.keys(payload).length === 0) {
+      throw new AppError("Provide at least one field to update", 400);
+    }
+
+    const updated = await aiRepository.updateJournal(journalId, payload);
+    return AIMapper.toResponse(updated);
+  }
+
+  async deleteJournal(userId: string, journalId: string) {
+    await this.assertOwnership(userId, journalId);
+    await aiRepository.deleteJournal(journalId);
+    return true;
+  }
+
+  private async assertOwnership(
+    userId: string,
+    journalId: string,
+  ): Promise<Journal> {
+    const journal = await aiRepository.getJournalById(journalId);
+
+    if (!journal || journal.userId !== userId) {
+      throw new AppError("Story not found", 404);
+    }
+
+    return journal;
   }
 }
 

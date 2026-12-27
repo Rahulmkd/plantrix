@@ -1,15 +1,22 @@
 "use client";
 
 import { BookOpen } from "lucide-react";
-
 import { EmptyState } from "@/components/shared/EmptyState";
 
-export function TodayStoryEmpty() {
+interface TodayStoryEmptyProps {
+  onAddStory?: () => void;
+}
+
+export function TodayStoryEmpty({ onAddStory }: TodayStoryEmptyProps) {
   return (
-    <EmptyState
-      icon={BookOpen}
-      title="No journal entries yet"
-      description="Generate your first AI summary from the Dashboard to see entries here."
-    />
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
+      <EmptyState
+        icon={BookOpen}
+        title="No stories yet"
+        description="Add a daily story here or generate an AI summary from My Tasks."
+        actionLabel={onAddStory ? "+ Add Story" : undefined}
+        onAction={onAddStory}
+      />
+    </div>
   );
 }

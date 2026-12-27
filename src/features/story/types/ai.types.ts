@@ -17,3 +17,17 @@ export interface ISaveJournalRequest {
   pendingTasks: number;
   productivityScore: number;
 }
+
+export interface ICreateJournalRequest {
+  summary: string;
+  completedTasks: number;
+  pendingTasks: number;
+  productivityScore: number;
+}
+
+export interface IUpdateJournalRequest {
+  summary?: string;
+  completedTasks?: number;
+  pendingTasks?: number;
+  productivityScore?: number;
+}

@@ -24,6 +24,7 @@ model User {
   wishlistItems      WishlistItem[]
   wishlistCategories WishlistCategory[]
   visionBoards       VisionBoard[]
+  journalEntries     JournalEntry[]
 
   @@index([email])
 }
@@ -196,4 +197,20 @@ model VisionGoal {
 
   @@index([visionBoardId])
   @@index([visionBoardId, position])
+}
+
+model JournalEntry {
+  id          String @id @default(uuid())
+  userId      String
+  title       String
+  date        String
+  description String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, date])
 }
