@@ -25,6 +25,7 @@ model User {
   wishlistCategories WishlistCategory[]
   visionBoards       VisionBoard[]
   journalEntries     JournalEntry[]
+  roadmapResources   RoadmapResource[]
 
   @@index([email])
 }
@@ -213,4 +214,18 @@ model JournalEntry {
 
   @@index([userId])
   @@index([userId, date])
+}
+
+model RoadmapResource {
+  id     String @id @default(uuid())
+  userId String
+  title  String
+  url    String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

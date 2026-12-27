@@ -6,6 +6,7 @@ const WEEKLY_BASE = "/api/v1/weekly";
 const WISHLIST_BASE = "/api/v1/wishlist";
 const VISION_BOARD_BASE = "/api/v1/vision-boards";
 const JOURNAL_ENTRIES_BASE = "/api/v1/journal-entries";
+const ROADMAPS_BASE = "/api/v1/roadmaps";
 
 export const API_PATHS = {
   AUTH: {
@@ -95,5 +96,14 @@ export const API_PATHS = {
     GET_BY_ID: (id: string) => `${JOURNAL_ENTRIES_BASE}/${id}`,
     UPDATE: (id: string) => `${JOURNAL_ENTRIES_BASE}/${id}`,
     DELETE: (id: string) => `${JOURNAL_ENTRIES_BASE}/${id}`,
+  },
+
+  ROADMAPS: {
+    BASE: ROADMAPS_BASE,
+    CREATE: `${ROADMAPS_BASE}`,
+    GET_ALL: `${ROADMAPS_BASE}`,
+    GET_BY_ID: (id: string) => `${ROADMAPS_BASE}/${id}`,
+    UPDATE: (id: string) => `${ROADMAPS_BASE}/${id}`,
+    DELETE: (id: string) => `${ROADMAPS_BASE}/${id}`,
   },
 } as const;
