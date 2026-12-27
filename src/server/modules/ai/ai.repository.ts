@@ -42,6 +42,33 @@ class AIRepository {
       orderBy: { createdAt: "desc" },
     });
   }
+
+  async getJournalById(journalId: string) {
+    return prisma.journal.findUnique({
+      where: { id: journalId },
+    });
+  }
+
+  async updateJournal(
+    journalId: string,
+    data: Partial<{
+      summary: string;
+      completedTasks: number;
+      pendingTasks: number;
+      productivityScore: number;
+    }>,
+  ) {
+    return prisma.journal.update({
+      where: { id: journalId },
+      data,
+    });
+  }
+
+  async deleteJournal(journalId: string) {
+    await prisma.journal.delete({
+      where: { id: journalId },
+    });
+  }
 }
 
 const aiRepository = new AIRepository();

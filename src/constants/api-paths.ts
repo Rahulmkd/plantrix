@@ -5,6 +5,7 @@ const AI_BASE = "/api/v1/ai";
 const WEEKLY_BASE = "/api/v1/weekly";
 const WISHLIST_BASE = "/api/v1/wishlist";
 const VISION_BOARD_BASE = "/api/v1/vision-boards";
+const JOURNAL_ENTRIES_BASE = "/api/v1/journal-entries";
 
 export const API_PATHS = {
   AUTH: {
@@ -43,6 +44,10 @@ export const API_PATHS = {
     GENERATE_JOURNAL: `${AI_BASE}/journal`,
     SAVE_JOURNAL: `${AI_BASE}/save`,
     GET_JOURNALS: `${AI_BASE}/journals`,
+    CREATE_JOURNAL: `${AI_BASE}/journals`,
+    GET_JOURNAL_BY_ID: (id: string) => `${AI_BASE}/journals/${id}`,
+    UPDATE_JOURNAL: (id: string) => `${AI_BASE}/journals/${id}`,
+    DELETE_JOURNAL: (id: string) => `${AI_BASE}/journals/${id}`,
   },
 
   WEEKLY: {
@@ -81,5 +86,14 @@ export const API_PATHS = {
       `${VISION_BOARD_BASE}/${boardId}/goals/${goalId}`,
     REORDER_GOALS: (boardId: string) =>
       `${VISION_BOARD_BASE}/${boardId}/goals/reorder`,
+  },
+
+  JOURNAL_ENTRIES: {
+    BASE: JOURNAL_ENTRIES_BASE,
+    CREATE: `${JOURNAL_ENTRIES_BASE}`,
+    GET_ALL: `${JOURNAL_ENTRIES_BASE}`,
+    GET_BY_ID: (id: string) => `${JOURNAL_ENTRIES_BASE}/${id}`,
+    UPDATE: (id: string) => `${JOURNAL_ENTRIES_BASE}/${id}`,
+    DELETE: (id: string) => `${JOURNAL_ENTRIES_BASE}/${id}`,
   },
 } as const;

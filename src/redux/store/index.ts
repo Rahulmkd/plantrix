@@ -6,6 +6,7 @@ import { aiService } from "@/features/story/services/ai.service";
 import { weeklyService } from "@/features/schedule/services/weekly.service";
 import { wishlistService } from "@/features/wishlist/services/wishlist.service";
 import { visionBoardService } from "@/features/vision-board/services/vision-board.service";
+import { journalEntryService } from "@/features/story/services/journal-entry.service";
 
 export const store = configureStore({
   reducer: {
@@ -16,6 +17,7 @@ export const store = configureStore({
     [weeklyService.reducerPath]: weeklyService.reducer,
     [wishlistService.reducerPath]: wishlistService.reducer,
     [visionBoardService.reducerPath]: visionBoardService.reducer,
+    [journalEntryService.reducerPath]: journalEntryService.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(
@@ -25,6 +27,7 @@ export const store = configureStore({
       weeklyService.middleware,
       wishlistService.middleware,
       visionBoardService.middleware,
+      journalEntryService.middleware,
     ),
 });
 
