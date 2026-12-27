@@ -20,27 +20,40 @@ export function ProgressCard() {
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay: 0.05, ease: "easeOut" }}
-      className="rounded-2xl border border-zinc-800 bg-zinc-900/60 backdrop-blur-xl p-6"
+      className="flex h-full min-w-0 flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl p-5"
     >
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-white text-sm font-semibold">
-          Today&apos;s Progress
-        </h3>
-        <span className="text-xs font-bold text-violet-400">
-          {isLoading ? "—" : `${percent}%`}
-        </span>
+      <div>
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <h3 className="text-white text-sm font-semibold">
+            Today&apos;s Progress
+          </h3>
+          <span className="text-xs font-semibold text-violet-400 tabular-nums">
+            {isLoading ? "—" : `${percent}%`}
+          </span>
+        </div>
+
+        <div
+          role="progressbar"
+          aria-valuenow={percent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Today's task progress"
+          className="h-2 rounded-full bg-white/[0.07] overflow-hidden"
+        >
+          <motion.div
+            className={
+              percent === 100 && total > 0
+                ? "h-full rounded-full bg-emerald-500"
+                : "h-full rounded-full bg-violet-500"
+            }
+            initial={{ width: 0 }}
+            animate={{ width: `${percent}%` }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+          />
+        </div>
       </div>
 
-      <div className="h-2 rounded-full bg-zinc-800 overflow-hidden">
-        <motion.div
-          className="h-full rounded-full bg-violet-500"
-          initial={{ width: 0 }}
-          animate={{ width: `${percent}%` }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-        />
-      </div>
-
-      <p className="text-zinc-500 text-xs mt-3">
+      <p className="text-white/40 text-xs mt-4 tabular-nums">
         {isLoading
           ? "Loading…"
           : total === 0
